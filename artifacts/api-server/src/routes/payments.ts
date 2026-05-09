@@ -3,6 +3,7 @@ import { getAuth } from "@clerk/express";
 import { db } from "@workspace/db";
 import { merchantsTable, transactionsTable, commissionSettingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { nowPaymentsFetch } from "../lib/nowpayments";
 
 const router = Router();
 
@@ -32,9 +33,7 @@ router.post("/verify", requireAuth, async (req: any, res: any) => {
       return res.status(400).json({ error: "apiKey is required" });
     }
 
-    const response = await fetch("https://api.nowpayments.io/v1/status", {
-      headers: { "x-api-key": apiKey },
-    });
+    const response = await nowPaymentsFetch("/status", apiKey);
 
     if (response.ok) {
       await db
@@ -81,12 +80,8 @@ router.post("/create", requireAuth, async (req: any, res: any) => {
     let paymentUrl: string | null = null;
 
     try {
-      const nowPayResp = await fetch("https://api.nowpayments.io/v1/invoice", {
+      const nowPayResp = await nowPaymentsFetch("/invoice", merchant.nowpaymentsApiKey, {
         method: "POST",
-        headers: {
-          "x-api-key": merchant.nowpaymentsApiKey,
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           price_amount: netAmountUsd,
           price_currency: "usd",
